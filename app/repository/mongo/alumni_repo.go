@@ -22,8 +22,6 @@ func NewAlumniMongoRepository(col *mongo.Collection) repository.AlumniRepository
 	}
 }
 
-
-
 func (r *AlumniMongoRepository) GetAll() ([]models.Alumni, error) {
 	ctx := context.Background()
 
