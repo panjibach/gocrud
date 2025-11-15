@@ -11,6 +11,7 @@ import "crudprojectgo/config"
 // @securityDefinitions.apikey BearerAuth
 // @in header
 // @name Authorization
+// @description Format: Bearer {token}
 func main() {
 	config.RunApp()
 }

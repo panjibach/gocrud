@@ -2,6 +2,7 @@ package mongo
 
 import (
 	"crudprojectgo/app/models"
+	"crudprojectgo/app/repository"
 	"context"
 	"errors"
 	"time"
@@ -14,13 +15,6 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )	
 
-type FilesUploads interface {
-	Create(file *models.File) error
-	FindAll() ([]models.File, error)
-	FindByID(id string) (*models.File, error)
-	Update(id string, update models.FileUpdate) error
-	Delete(id string) error
-}
 
 type FileRepo struct {
 	 Col 		*mongo.Collection
@@ -28,15 +22,16 @@ type FileRepo struct {
 	 mu   		 sync.Mutex
 }	
 
-var _ FilesUploads = (*FileRepo)(nil)
+var _ repository.FileRepository = (*FileRepo)(nil)
 
 
-func NewFileRepository(db *mongo.Database) *FileRepo {
+func NewFileRepository(db *mongo.Database) repository.FileRepository {
 	return &FileRepo{
 		Col: db.Collection("files_uploads"),
-		validate:   validator.New(),
+		validate: validator.New(),
 	}
 }
+
 
 
 func (r *FileRepo) Create(file *models.File) error {

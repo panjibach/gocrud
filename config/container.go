@@ -2,6 +2,8 @@ package config
 
 import (
 	"database/sql"
+	"crudprojectgo/app/repository"
+
 
 	psqlRepo "crudprojectgo/app/repository/psql"
 	mongoRepo "crudprojectgo/app/repository/mongo"
@@ -11,20 +13,18 @@ import (
 )
 
 type RepositoryContainer struct {
-	Mahasiswa      *psqlRepo.MahasiswaRepository
-	Alumni         *psqlRepo.AlumniRepository
-	Pekerjaan      *psqlRepo.PekerjaanRepository
-	PekerjaanMongo *mongoRepo.PekerjaanRepo 
-	Auth           *psqlRepo.AuthRepository
-	Users          *psqlRepo.UsersRepository
-	FileRepo       *mongoRepo.FileRepo
+    Alumni         	repository.AlumniRepository
+	AlumniMongo		repository.AlumniRepository
+    Pekerjaan      	repository.PekerjaanRepository
+    PekerjaanMongo 	repository.PekerjaanRepository
+    Auth           	repository.AuthRepository
+    Users          	repository.UsersRepository
+    FileRepo       	repository.FileRepository
 }
 
 type ServiceContainer struct {
-	Mahasiswa      *services.MahasiswaService
 	Alumni         *services.AlumniService
-	Pekerjaan      *services.PekerjaanService      // PostgreSQL version
-	PekerjaanMongo *services.PekerjaanServiceMongo // MongoDB version
+	Pekerjaan      *services.PekerjaanService      // PostgreSQL + mongo
 	Auth           *services.AuthServices
 	Users          *services.UsersService
 	FileUpload     *services.FileServiceMongo
@@ -32,10 +32,12 @@ type ServiceContainer struct {
 
 func InitRepositories(db *sql.DB, mongo *mongoDriver.Database) *RepositoryContainer {
 	return &RepositoryContainer{
-		Mahasiswa:      psqlRepo.NewMahasiswaRepository(db),
 		Alumni:         psqlRepo.NewAlumniRepository(db),
 		Pekerjaan:      psqlRepo.NewPekerjaanRepository(db),
-		PekerjaanMongo: mongoRepo.NewPekerjaanRepo(mongo), 
+		PekerjaanMongo: mongoRepo.NewPekerjaanMongoRepository(
+			mongo.Collection("pekerjaan_alumni"),
+			mongo.Collection("alumni"),
+		),
 		Auth:           psqlRepo.NewAuthRepository(db),
 		Users:          psqlRepo.NewUsersRepository(db),
 		FileRepo:       mongoRepo.NewFileRepository(mongo),
@@ -44,10 +46,8 @@ func InitRepositories(db *sql.DB, mongo *mongoDriver.Database) *RepositoryContai
 
 func InitServices(r *RepositoryContainer) *ServiceContainer {
 	return &ServiceContainer{
-		Mahasiswa:      services.NewMahasiswaService(r.Mahasiswa),
 		Alumni:         services.NewAlumniService(r.Alumni),
-		Pekerjaan:      services.NewPekerjaanService(r.Pekerjaan, r.Alumni),
-		PekerjaanMongo: services.NewPekerjaanServiceMongo(r.PekerjaanMongo),
+		Pekerjaan:      services.NewPekerjaanService(r.Pekerjaan,r.PekerjaanMongo, r.Alumni),
 		Auth:           services.NewAuthServices(r.Auth),
 		Users:          services.NewUsersService(r.Users),
 		FileUpload:     services.NewFileServiceMongo(r.FileRepo),

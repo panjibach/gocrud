@@ -2,6 +2,7 @@ package psql
 
 import (
     "crudprojectgo/app/models"
+    "crudprojectgo/app/repository"
     "database/sql"
     "time"
     "strings"   
@@ -13,7 +14,7 @@ type AlumniRepository struct {
     db *sql.DB
 }
 
-func NewAlumniRepository(db *sql.DB) *AlumniRepository {
+func NewAlumniRepository(db *sql.DB) repository.AlumniRepository {
     return &AlumniRepository{
         db: db,
     }
@@ -21,34 +22,36 @@ func NewAlumniRepository(db *sql.DB) *AlumniRepository {
 
 func (r *AlumniRepository) GetAll() ([]models.Alumni, error) {
     query := `
-        SELECT id, nim, nama, jurusan, angkatan, tahun_lulus, email, 
-               no_telepon, alamat, created_at, updated_at 
-        FROM alumni 
+        SELECT id, nim, nama, jurusan, angkatan, tahun_lulus, email,
+               no_telepon, alamat, created_at, updated_at, user_id
+        FROM alumni
         ORDER BY created_at DESC
     `
     
     rows, err := r.db.Query(query)
     if err != nil {
+        log.Println("❌ QUERY ERROR:", err)
         return nil, err
     }
     defer rows.Close()
-    
+
     var alumni []models.Alumni
     for rows.Next() {
         var a models.Alumni
-        err := rows.Scan(
+        if err := rows.Scan(
             &a.ID, &a.NIM, &a.Nama, &a.Jurusan, &a.Angkatan,
             &a.TahunLulus, &a.Email, &a.NoTelepon, &a.Alamat,
-            &a.CreatedAt, &a.UpdatedAt,
-        )
-        if err != nil {
+            &a.CreatedAt, &a.UpdatedAt, &a.UserID,
+        ); err != nil {
+            log.Println("❌ SCAN ERROR:", err)
             return nil, err
         }
         alumni = append(alumni, a)
     }
-    
+
     return alumni, nil
 }
+
 
 func (r *AlumniRepository) GetByID(id int) (*models.Alumni, error) {
     query := `
@@ -72,7 +75,7 @@ func (r *AlumniRepository) GetByID(id int) (*models.Alumni, error) {
     return &a, nil
 }
 
-func (r *AlumniRepository) Create(req *models.CreateAlumniRequest) (*models.Alumni, error) {
+func (r *AlumniRepository) Create(req *models.CreateAlumni) (*models.Alumni, error) {
     query := `
         INSERT INTO alumni (nim, nama, jurusan, angkatan, tahun_lulus, email, no_telepon, alamat, created_at, updated_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -104,7 +107,7 @@ func (r *AlumniRepository) Create(req *models.CreateAlumniRequest) (*models.Alum
     return &a, nil
 }
 
-func (r *AlumniRepository) Update(id int, req *models.UpdateAlumniRequest) (*models.Alumni, error) {
+func (r *AlumniRepository) Update(id int, req *models.UpdateAlumni) (*models.Alumni, error) {
     query := `
         UPDATE alumni 
         SET nama = $1, jurusan = $2, angkatan = $3, tahun_lulus = $4, 

@@ -2,6 +2,7 @@ package psql
 
 import (
 	"crudprojectgo/app/models"
+	"crudprojectgo/app/repository"
 	"database/sql"
 	"time"
 )
@@ -10,7 +11,7 @@ type AuthRepository struct {
 	db *sql.DB
 }
 
-func NewAuthRepository(db *sql.DB) *AuthRepository {
+func NewAuthRepository(db *sql.DB) repository.AuthRepository {
 	return &AuthRepository{
 		db: db,
 	}

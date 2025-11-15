@@ -2,7 +2,7 @@ package services
 
 import (
 	"crudprojectgo/app/models"
-	"crudprojectgo/app/repository/psql"
+	"crudprojectgo/app/repository"
 	"crudprojectgo/helper"
 	"crudprojectgo/utils"
 	"database/sql"
@@ -12,10 +12,10 @@ import (
 )
 
 type AuthServices struct {
-	repo *psql.AuthRepository
+	repo repository.AuthRepository
 }
 
-func NewAuthServices(repo *psql.AuthRepository) *AuthServices {
+func NewAuthServices(repo repository.AuthRepository) *AuthServices {
 	return &AuthServices{repo: repo}
 }
 

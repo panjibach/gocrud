@@ -5,17 +5,17 @@ import (
 	"strconv"
 
 	"crudprojectgo/app/models"
-	"crudprojectgo/app/repository/psql"
+	"crudprojectgo/app/repository"
 	"crudprojectgo/helper"
 
 	"github.com/gofiber/fiber/v2"
 )
 
 type UsersService struct {
-	repo *psql.UsersRepository
+	repo repository.UsersRepository
 }
 
-func NewUsersService(repo *psql.UsersRepository) *UsersService {
+func NewUsersService(repo repository.UsersRepository) *UsersService {
 	return &UsersService{repo: repo}
 }
 

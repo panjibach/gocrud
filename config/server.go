@@ -13,10 +13,11 @@ func RegisterRoutes(app *fiber.App, s *ServiceContainer) {
 	app.Use(middleware.SanitizeMiddleware)
 
 	routes.AlumniRoutes(app, s.Alumni)
+	routes.AlumniMongoRoutes(app, s.Alumni)
 	routes.AuthRoutes(app, s.Auth)
 	routes.UsersRoutes(app, s.Users)
 	routes.PekerjaanRoutes(app,s.Pekerjaan)
-	routes.PekerjaanMongoRoutes(app, s.PekerjaanMongo)
+	routes.PekerjaanMongoRoutes(app, s.Pekerjaan)
 	routes.FileUploadRoutes(app, s.FileUpload)
 }
 

@@ -2,7 +2,8 @@ package services
 
 import (
 	"crudprojectgo/app/models"
-	mongoRepo "crudprojectgo/app/repository/mongo"
+	"crudprojectgo/app/repository"
+	"crudprojectgo/helper"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,64 +14,62 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
-type FileService interface {
-	UploadFoto(c *fiber.Ctx) error
-	UploadSertifikat(c *fiber.Ctx) error
-	GetAllFiles(c *fiber.Ctx) error
-	GetFileByID(c *fiber.Ctx) error
-	DeleteFile(c *fiber.Ctx) error
-}
 
 type FileServiceMongo struct {
-	Repo *mongoRepo.FileRepo
+	Repo repository.FileRepository
 }
 
-func NewFileServiceMongo(r *mongoRepo.FileRepo) *FileServiceMongo {
-	return &FileServiceMongo{
-		Repo: r,
-	}
+func NewFileServiceMongo(r repository.FileRepository) *FileServiceMongo {
+	return &FileServiceMongo{Repo: r}
 }
 
+// UploadFoto godoc
+// @Summary Upload foto user
+// @Description Unggah file foto (jpg/jpeg/png, max 1MB). Hanya admin atau user yang sama yang bisa upload.
+// @Tags File Uploads
+// @Security BearerAuth
+// @Accept multipart/form-data
+// @Produce json
+// @Param user_id path string true "User ID"
+// @Param foto formData file true "Foto File"
+// @Success 201 {object} helper.Response
+// @Failure 400 {object} helper.Response
+// @Failure 403 {object} helper.Response
+// @Failure 500 {object} helper.Response
+// @Router /api/v2/files/foto/{user_id} [post]
 func (s *FileServiceMongo) UploadFoto(c *fiber.Ctx) error {
 	userID := fmt.Sprintf("%v", c.Locals("user_id"))
 	role := fmt.Sprintf("%v", c.Locals("role"))
 	paramUserID := c.Params("user_id")
 
-	// Validasi role: user hanya bisa upload miliknya sendiri
 	if role != "admin" && userID != paramUserID {
-		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-			"error": "Anda hanya dapat mengunggah foto untuk akun Anda sendiri",
-		})
+		return helper.ErrorResponse(c, fiber.StatusForbidden, "Anda hanya dapat mengunggah foto untuk akun Anda sendiri")
 	}
 
 	file, err := c.FormFile("foto")
 	if err != nil {
-		return c.Status(400).JSON(fiber.Map{"error": "File foto tidak ditemukan"})
+		return helper.ErrorResponse(c, 400, "File foto tidak ditemukan")
 	}
 
-	// Validasi ukuran
 	if file.Size > 1*1024*1024 {
-		return c.Status(400).JSON(fiber.Map{"error": "Ukuran file maksimal 1MB"})
+		return helper.ErrorResponse(c, 400, "Ukuran file maksimal 1MB")
 	}
 
-	// Validasi ekstensi
 	ext := strings.ToLower(filepath.Ext(file.Filename))
 	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" {
-		return c.Status(400).JSON(fiber.Map{"error": "Format foto harus jpg, jpeg, atau png"})
+		return helper.ErrorResponse(c, 400, "Format foto harus jpg, jpeg, atau png")
 	}
 
-	// Simpan file
 	saveDir := fmt.Sprintf("./uploads/foto/%s", paramUserID)
 	if err := os.MkdirAll(saveDir, os.ModePerm); err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Gagal membuat direktori penyimpanan"})
+		return helper.ErrorResponse(c, 500, "Gagal membuat direktori penyimpanan")
 	}
 
 	savePath := filepath.Join(saveDir, file.Filename)
 	if err := c.SaveFile(file, savePath); err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Gagal menyimpan file"})
+		return helper.ErrorResponse(c, 500, "Gagal menyimpan file")
 	}
 
-	// Simpan metadata di Mongo
 	record := models.File{
 		ID:           primitive.NewObjectID(),
 		FileName:     file.Filename,
@@ -84,49 +83,57 @@ func (s *FileServiceMongo) UploadFoto(c *fiber.Ctx) error {
 	}
 
 	if err := s.Repo.Create(&record); err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": fmt.Sprintf("Gagal menyimpan metadata: %v", err)})
+		return helper.ErrorResponse(c, 500, fmt.Sprintf("Gagal menyimpan metadata: %v", err))
 	}
 
-	return c.Status(201).JSON(fiber.Map{
-		"message": "Foto berhasil diunggah",
-		"data":    record,
-	})
+	return helper.CreatedResponse(c, "Foto berhasil diunggah", record)
 }
 
-
+// UploadSertifikat godoc
+// @Summary Upload sertifikat user
+// @Description Unggah file sertifikat (PDF max 2MB). Hanya admin atau user yang sama yang bisa upload.
+// @Tags File Uploads
+// @Security BearerAuth
+// @Accept multipart/form-data
+// @Produce json
+// @Param user_id path string true "User ID"
+// @Param sertifikat formData file true "PDF File"
+// @Success 201 {object} helper.Response
+// @Failure 400 {object} helper.Response
+// @Failure 403 {object} helper.Response
+// @Failure 500 {object} helper.Response
+// @Router /api/v2/files/sertifikat/{user_id} [post]
 func (s *FileServiceMongo) UploadSertifikat(c *fiber.Ctx) error {
 	userID := fmt.Sprintf("%v", c.Locals("user_id"))
 	role := fmt.Sprintf("%v", c.Locals("role"))
 	paramUserID := c.Params("user_id")
 
 	if role != "admin" && userID != paramUserID {
-		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-			"error": "Anda hanya dapat mengunggah sertifikat untuk akun Anda sendiri",
-		})
+		return helper.ErrorResponse(c, fiber.StatusForbidden, "Anda hanya dapat mengunggah sertifikat untuk akun Anda sendiri")
 	}
 
 	file, err := c.FormFile("sertifikat")
 	if err != nil {
-		return c.Status(400).JSON(fiber.Map{"error": "File sertifikat tidak ditemukan"})
+		return helper.ErrorResponse(c, 400, "File sertifikat tidak ditemukan")
 	}
 
 	if file.Size > 2*1024*1024 {
-		return c.Status(400).JSON(fiber.Map{"error": "Ukuran file maksimal 2MB"})
+		return helper.ErrorResponse(c, 400, "Ukuran file maksimal 2MB")
 	}
 
 	ext := strings.ToLower(filepath.Ext(file.Filename))
 	if ext != ".pdf" {
-		return c.Status(400).JSON(fiber.Map{"error": "Format file harus PDF"})
+		return helper.ErrorResponse(c, 400, "Format file harus PDF")
 	}
 
 	saveDir := fmt.Sprintf("./uploads/sertifikat/%s", paramUserID)
 	if err := os.MkdirAll(saveDir, os.ModePerm); err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Gagal membuat direktori penyimpanan"})
+		return helper.ErrorResponse(c, 500, "Gagal membuat direktori penyimpanan")
 	}
 
 	savePath := filepath.Join(saveDir, file.Filename)
 	if err := c.SaveFile(file, savePath); err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Gagal menyimpan file"})
+		return helper.ErrorResponse(c, 500, "Gagal menyimpan file")
 	}
 
 	record := models.File{
@@ -142,56 +149,80 @@ func (s *FileServiceMongo) UploadSertifikat(c *fiber.Ctx) error {
 	}
 
 	if err := s.Repo.Create(&record); err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": fmt.Sprintf("Gagal menyimpan metadata: %v", err)})
+		return helper.ErrorResponse(c, 500, fmt.Sprintf("Gagal menyimpan metadata: %v", err))
 	}
 
-	return c.Status(201).JSON(fiber.Map{
-		"message": "Sertifikat berhasil diunggah",
-		"data":    record,
-	})
+	return helper.CreatedResponse(c, "Sertifikat berhasil diunggah", record)
 }
 
-
+// GetAllFiles godoc
+// @Summary Ambil semua metadata file
+// @Description Mengambil semua metadata file dari MongoDB
+// @Tags File Uploads
+// @Security BearerAuth
+// @Produce json
+// @Success 200 {object} helper.Response
+// @Failure 500 {object} helper.Response
+// @Router /api/v2/files [get]
 func (s *FileServiceMongo) GetAllFiles(c *fiber.Ctx) error {
 	files, err := s.Repo.FindAll()
 	if err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+		return helper.ErrorResponse(c, 500, err.Error())
 	}
-	return c.JSON(files)
+
+	return helper.SuccessResponse(c, "Berhasil mengambil semua file", files)
 }
 
-
+// GetFileByID godoc
+// @Summary Ambil metadata file berdasarkan ID
+// @Description Mengambil satu metadata file
+// @Tags File Uploads
+// @Security BearerAuth
+// @Produce json
+// @Param id path string true "File ID"
+// @Success 200 {object} helper.Response
+// @Failure 404 {object} helper.Response
+// @Router /api/v2/files/{id} [get]
 func (s *FileServiceMongo) GetFileByID(c *fiber.Ctx) error {
 	id := c.Params("id")
 	file, err := s.Repo.FindByID(id)
 	if err != nil {
-		return c.Status(404).JSON(fiber.Map{"error": err.Error()})
+		return helper.ErrorResponse(c, 404, err.Error())
 	}
-	return c.JSON(file)
+
+	return helper.SuccessResponse(c, "Berhasil mengambil file", file)
 }
 
-
+// DeleteFile godoc
+// @Summary Hapus file berdasarkan ID
+// @Description Menghapus file fisik + metadata di database (Admin only)
+// @Tags File Uploads
+// @Security BearerAuth
+// @Param id path string true "File ID"
+// @Success 200 {object} helper.Response
+// @Failure 403 {object} helper.Response
+// @Failure 404 {object} helper.Response
+// @Failure 500 {object} helper.Response
+// @Router /api/v2/files/{id} [delete]
 func (s *FileServiceMongo) DeleteFile(c *fiber.Ctx) error {
 	role := fmt.Sprintf("%v", c.Locals("role"))
 	if role != "admin" {
-		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
-			"error": "Hanya admin yang dapat menghapus file",
-		})
+		return helper.ErrorResponse(c, fiber.StatusForbidden, "Hanya admin yang dapat menghapus file")
 	}
 
 	id := c.Params("id")
 	file, err := s.Repo.FindByID(id)
 	if err != nil {
-		return c.Status(404).JSON(fiber.Map{"error": err.Error()})
+		return helper.ErrorResponse(c, 404, err.Error())
 	}
 
 	if err := os.Remove(file.FilePath); err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Gagal menghapus file dari sistem"})
+		return helper.ErrorResponse(c, 500, "Gagal menghapus file dari sistem")
 	}
 
 	if err := s.Repo.Delete(id); err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Gagal menghapus metadata dari database"})
+		return helper.ErrorResponse(c, 500, "Gagal menghapus metadata dari database")
 	}
 
-	return c.JSON(fiber.Map{"message": "File berhasil dihapus"})
+	return helper.SuccessResponse(c, "File berhasil dihapus", nil)
 }

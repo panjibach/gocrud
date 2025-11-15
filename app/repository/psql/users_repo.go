@@ -2,6 +2,7 @@ package psql
 
 import (
 	"crudprojectgo/app/models"
+	"crudprojectgo/app/repository"
 	"database/sql"
 	"fmt"
 	"log"
@@ -14,9 +15,10 @@ type UsersRepository struct {
 	db *sql.DB
 }
 
-func NewUsersRepository(db *sql.DB) *UsersRepository {
-    return &UsersRepository{db: db}
+func NewUsersRepository(db *sql.DB) repository.UsersRepository {
+    return &UsersRepository{db}
 }
+
 
 
 func (r *UsersRepository) GetUsersRepo(search string, sortBy, order string, page, limit, offset int) ([]models.FilterUsers, error) {

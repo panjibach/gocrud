@@ -36,7 +36,7 @@ definitions:
         example: panji@example.com
         type: string
       2_password:
-        example: xafasfa122
+        example: fafafufu122
         minLength: 8
         type: string
     required:
@@ -66,6 +66,39 @@ definitions:
         type: string
       total:
         type: integer
+    type: object
+  models.PekerjaanAlumniMongo:
+    properties:
+      _id:
+        type: string
+      alumni_id:
+        type: integer
+      alumni_nama:
+        type: string
+      bidang_industri:
+        type: string
+      created_at:
+        type: string
+      deskripsi_pekerjaan:
+        type: string
+      gaji_range:
+        type: string
+      lokasi_kerja:
+        type: string
+      nama_perusahaan:
+        type: string
+      original_id:
+        type: integer
+      posisi_jabatan:
+        type: string
+      status_pekerjaan:
+        type: string
+      tanggal_mulai_kerja:
+        type: string
+      tanggal_selesai_kerja:
+        type: string
+      updated_at:
+        type: string
     type: object
   models.RegisterRequest:
     properties:
@@ -118,6 +151,360 @@ info:
   title: CRUD Project Go API
   version: "1.0"
 paths:
+  /api/v2/files:
+    get:
+      description: Mengambil semua metadata file dari MongoDB
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/helper.Response'
+      security:
+      - BearerAuth: []
+      summary: Ambil semua metadata file
+      tags:
+      - File Uploads
+  /api/v2/files/{id}:
+    delete:
+      description: Menghapus file fisik + metadata di database (Admin only)
+      parameters:
+      - description: File ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/helper.Response'
+      security:
+      - BearerAuth: []
+      summary: Hapus file berdasarkan ID
+      tags:
+      - File Uploads
+    get:
+      description: Mengambil satu metadata file
+      parameters:
+      - description: File ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/helper.Response'
+      security:
+      - BearerAuth: []
+      summary: Ambil metadata file berdasarkan ID
+      tags:
+      - File Uploads
+  /api/v2/files/foto/{user_id}:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Unggah file foto (jpg/jpeg/png, max 1MB). Hanya admin atau user
+        yang sama yang bisa upload.
+      parameters:
+      - description: User ID
+        in: path
+        name: user_id
+        required: true
+        type: string
+      - description: Foto File
+        in: formData
+        name: foto
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/helper.Response'
+      security:
+      - BearerAuth: []
+      summary: Upload foto user
+      tags:
+      - File Uploads
+  /api/v2/files/sertifikat/{user_id}:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Unggah file sertifikat (PDF max 2MB). Hanya admin atau user yang
+        sama yang bisa upload.
+      parameters:
+      - description: User ID
+        in: path
+        name: user_id
+        required: true
+        type: string
+      - description: PDF File
+        in: formData
+        name: sertifikat
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/helper.Response'
+      security:
+      - BearerAuth: []
+      summary: Upload sertifikat user
+      tags:
+      - File Uploads
+  /api/v2/pekerjaan/:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/helper.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/models.PekerjaanAlumniMongo'
+                  type: array
+              type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/helper.Response'
+      security:
+      - BearerAuth: []
+      summary: Ambil semua data pekerjaan dari MongoDB
+      tags:
+      - Pekerjaan Mongo
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Payload Pekerjaan
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/models.PekerjaanAlumniMongo'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/helper.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.PekerjaanAlumniMongo'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/helper.Response'
+      security:
+      - BearerAuth: []
+      summary: Tambah pekerjaan baru
+      tags:
+      - Pekerjaan Mongo
+  /api/v2/pekerjaan/{id}:
+    delete:
+      parameters:
+      - description: Original ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/helper.Response'
+      security:
+      - BearerAuth: []
+      summary: Hapus pekerjaan berdasarkan original_id
+      tags:
+      - Pekerjaan Mongo
+    get:
+      parameters:
+      - description: Original ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/helper.Response'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.PekerjaanAlumniMongo'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/helper.Response'
+      security:
+      - BearerAuth: []
+      summary: Ambil pekerjaan berdasarkan original_id
+      tags:
+      - Pekerjaan Mongo
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Original ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Payload Update
+        in: body
+        name: data
+        required: true
+        schema:
+          $ref: '#/definitions/models.PekerjaanAlumniMongo'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/helper.Response'
+      security:
+      - BearerAuth: []
+      summary: Update pekerjaan berdasarkan original_id
+      tags:
+      - Pekerjaan Mongo
+  /api/v2/pekerjaan/alumni/{alumni_id}:
+    get:
+      parameters:
+      - description: Alumni ID
+        in: path
+        name: alumni_id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/helper.Response'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/models.PekerjaanAlumniMongo'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/helper.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/helper.Response'
+      security:
+      - BearerAuth: []
+      summary: Ambil pekerjaan berdasarkan alumni_id
+      tags:
+      - Pekerjaan Mongo
   /auth/login:
     post:
       description: Authenticate user and return access token
@@ -264,6 +651,7 @@ paths:
       - Users
 securityDefinitions:
   BearerAuth:
+    description: 'Format: Bearer {token}'
     in: header
     name: Authorization
     type: apiKey
