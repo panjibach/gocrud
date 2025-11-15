@@ -2,6 +2,8 @@ package config
 
 import (
 	"crudprojectgo/middleware"
+	"crudprojectgo/routes/mongo"
+	"crudprojectgo/routes/psql"
 	"crudprojectgo/routes"
 	"log"
 	"os"
@@ -12,13 +14,18 @@ import (
 func RegisterRoutes(app *fiber.App, s *ServiceContainer) {
 	app.Use(middleware.SanitizeMiddleware)
 
-	routes.AlumniRoutes(app, s.Alumni)
-	routes.AlumniMongoRoutes(app, s.Alumni)
-	routes.AuthRoutes(app, s.Auth)
-	routes.UsersRoutes(app, s.Users)
-	routes.PekerjaanRoutes(app,s.Pekerjaan)
-	routes.PekerjaanMongoRoutes(app, s.Pekerjaan)
-	routes.FileUploadRoutes(app, s.FileUpload)
+	mongo.AlumniMongoRoutes(app, s.Alumni)
+	mongo.PekerjaanMongoRoutes(app, s.Pekerjaan)
+	mongo.FileUploadRoutes(app, s.FileUpload)
+	psql.AlumniRoutes(app, s.Alumni)
+	psql.PekerjaanRoutes(app,s.Pekerjaan)
+	routes.RegisterAll(app,
+        s.Alumni,
+        s.Pekerjaan,
+        s.FileUpload,
+        s.Users,
+        s.Auth,
+    )
 }
 
 func StartServer(app *fiber.App) {

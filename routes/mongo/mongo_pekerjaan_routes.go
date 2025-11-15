@@ -1,4 +1,4 @@
-package routes
+package mongo
 
 import (
 	"crudprojectgo/app/services"

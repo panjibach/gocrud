@@ -1,4 +1,4 @@
-package routes
+package psql
 
 import (
 	"crudprojectgo/app/services"
